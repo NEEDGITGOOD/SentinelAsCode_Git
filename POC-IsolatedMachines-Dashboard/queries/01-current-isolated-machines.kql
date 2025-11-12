@@ -1,0 +1,22 @@
+// Current Isolated Machines
+// This query identifies all devices that are currently isolated
+// Data source: Microsoft Defender for Endpoint via DeviceInfo table
+
+DeviceInfo
+| where Timestamp > ago(1d)
+| where IsAzureADJoined == true or OnboardingStatus == "Onboarded"
+| summarize arg_max(Timestamp, *) by DeviceId
+| where DeviceNetworkStatus == "Isolated" or DeviceIsolationStatus == "Isolated"
+| project
+    DeviceName,
+    DeviceId,
+    OSPlatform,
+    OSVersion,
+    LastSeen = Timestamp,
+    IsolationDuration = now() - Timestamp,
+    PublicIP,
+    MachineGroup,
+    OnboardingStatus,
+    RiskScore,
+    ExposureLevel
+| order by LastSeen desc

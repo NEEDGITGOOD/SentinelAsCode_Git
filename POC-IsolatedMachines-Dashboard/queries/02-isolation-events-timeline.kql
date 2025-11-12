@@ -1,0 +1,20 @@
+// Device Isolation Events Timeline
+// This query shows isolation and release events over time
+// Useful for tracking isolation patterns and trends
+
+DeviceEvents
+| where ActionType in ("DeviceIsolated", "DeviceReleased", "IsolateDevice", "UnisolateDevice")
+| extend IsolationAction = case(
+    ActionType in ("DeviceIsolated", "IsolateDevice"), "Isolated",
+    ActionType in ("DeviceReleased", "UnisolateDevice"), "Released",
+    "Unknown"
+)
+| project
+    Timestamp,
+    DeviceName,
+    DeviceId,
+    IsolationAction,
+    InitiatingProcessAccountName,
+    InitiatingProcessAccountUpn,
+    AdditionalFields
+| order by Timestamp desc

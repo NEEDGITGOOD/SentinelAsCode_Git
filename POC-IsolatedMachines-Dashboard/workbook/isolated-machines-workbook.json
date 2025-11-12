@@ -1,0 +1,395 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Isolated Machines Dashboard\n---\n\nThis dashboard provides real-time visibility into devices that are currently isolated or have been isolated recently. Use this dashboard to monitor isolation status and assist with incident response.\n\n**Data Sources:** Microsoft Defender for Endpoint, Azure Sentinel\n\n**Auto-refresh:** Enabled (5 minutes)"
+      },
+      "name": "text - header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "1f74ed9a-e3ed-498d-bd5b-f68f3836a117",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time Range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 172800000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "parameters - time range"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "DeviceInfo\n| where Timestamp > ago(1d)\n| where IsAzureADJoined == true or OnboardingStatus == \"Onboarded\"\n| summarize arg_max(Timestamp, *) by DeviceId\n| where DeviceNetworkStatus == \"Isolated\" or DeviceIsolationStatus == \"Isolated\"\n| summarize TotalIsolated = count()",
+        "size": 3,
+        "title": "Currently Isolated Machines",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "TotalIsolated",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "TotalIsolated",
+            "formatter": 12,
+            "formatOptions": {
+              "palette": "red"
+            },
+            "numberFormat": {
+              "unit": 17,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            }
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "33",
+      "name": "query - isolated count"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "DeviceEvents\n| where Timestamp > {TimeRange:start}\n| where ActionType in (\"DeviceIsolated\", \"IsolateDevice\")\n| summarize IsolationEvents = count()",
+        "size": 3,
+        "title": "Isolation Events (Time Range)",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "IsolationEvents",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "IsolationEvents",
+            "formatter": 12,
+            "formatOptions": {
+              "palette": "orange"
+            },
+            "numberFormat": {
+              "unit": 17,
+              "options": {
+                "style": "decimal"
+              }
+            }
+          },
+          "showBorder": true
+        }
+      },
+      "customWidth": "33",
+      "name": "query - isolation events"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "DeviceEvents\n| where Timestamp > {TimeRange:start}\n| where ActionType in (\"DeviceReleased\", \"UnisolateDevice\")\n| summarize ReleaseEvents = count()",
+        "size": 3,
+        "title": "Release Events (Time Range)",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "ReleaseEvents",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "ReleaseEvents",
+            "formatter": 12,
+            "formatOptions": {
+              "palette": "green"
+            },
+            "numberFormat": {
+              "unit": 17,
+              "options": {
+                "style": "decimal"
+              }
+            }
+          },
+          "showBorder": true
+        }
+      },
+      "customWidth": "33",
+      "name": "query - release events"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "### Currently Isolated Machines\nDevices that are currently in an isolated state. Click on a device for more details."
+      },
+      "name": "text - current isolated header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "DeviceInfo\n| where Timestamp > ago(1d)\n| where IsAzureADJoined == true or OnboardingStatus == \"Onboarded\"\n| summarize arg_max(Timestamp, *) by DeviceId\n| where DeviceNetworkStatus == \"Isolated\" or DeviceIsolationStatus == \"Isolated\"\n| extend IsolationDuration = format_timespan(now() - Timestamp, 'd.hh:mm:ss')\n| project\n    DeviceName,\n    OSPlatform,\n    OSVersion,\n    LastSeen = format_datetime(Timestamp, 'yyyy-MM-dd HH:mm:ss'),\n    IsolationDuration,\n    PublicIP,\n    MachineGroup,\n    RiskScore,\n    ExposureLevel\n| order by LastSeen desc",
+        "size": 0,
+        "title": "Currently Isolated Devices",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "RiskScore",
+              "formatter": 8,
+              "formatOptions": {
+                "palette": "redGreen"
+              }
+            },
+            {
+              "columnMatch": "ExposureLevel",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "High",
+                    "representation": "3",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Medium",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": []
+        }
+      },
+      "name": "query - current isolated machines detail"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "### Recent Isolation Events Timeline\nHistory of isolation and release events."
+      },
+      "name": "text - timeline header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "DeviceEvents\n| where Timestamp > {TimeRange:start}\n| where ActionType in (\"DeviceIsolated\", \"DeviceReleased\", \"IsolateDevice\", \"UnisolateDevice\")\n| extend IsolationAction = case(\n    ActionType in (\"DeviceIsolated\", \"IsolateDevice\"), \"Isolated\",\n    ActionType in (\"DeviceReleased\", \"UnisolateDevice\"), \"Released\",\n    \"Unknown\"\n)\n| project\n    Timestamp = format_datetime(Timestamp, 'yyyy-MM-dd HH:mm:ss'),\n    DeviceName,\n    Action = IsolationAction,\n    InitiatedBy = InitiatingProcessAccountUpn,\n    Account = InitiatingProcessAccountName\n| order by Timestamp desc",
+        "size": 0,
+        "title": "Isolation Events Timeline",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "Action",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Isolated",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Released",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ],
+          "filter": true
+        },
+        "sortBy": []
+      },
+      "name": "query - timeline"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "### Isolation Trend Chart\nVisual representation of isolation events over time."
+      },
+      "name": "text - chart header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "DeviceEvents\n| where Timestamp > {TimeRange:start}\n| where ActionType in (\"DeviceIsolated\", \"DeviceReleased\", \"IsolateDevice\", \"UnisolateDevice\")\n| extend IsolationAction = case(\n    ActionType in (\"DeviceIsolated\", \"IsolateDevice\"), \"Isolated\",\n    ActionType in (\"DeviceReleased\", \"UnisolateDevice\"), \"Released\",\n    \"Unknown\"\n)\n| summarize Count = count() by bin(Timestamp, 1h), IsolationAction\n| order by Timestamp asc",
+        "size": 0,
+        "title": "Isolation Events Over Time",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "linechart"
+      },
+      "name": "query - trend chart"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "### Associated Security Alerts\nSecurity alerts that may be related to device isolation."
+      },
+      "name": "text - alerts header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let IsolatedDevices = DeviceInfo\n| where Timestamp > {TimeRange:start}\n| summarize arg_max(Timestamp, *) by DeviceId\n| where DeviceNetworkStatus == \"Isolated\" or DeviceIsolationStatus == \"Isolated\"\n| project DeviceId, DeviceName, IsolationTime = Timestamp;\nIsolatedDevices\n| join kind=leftouter (\n    SecurityAlert\n    | where TimeGenerated > {TimeRange:start}\n    | where ProviderName == \"MDATP\" or ProductName has \"Defender\"\n    | extend DeviceId = tostring(parse_json(ExtendedProperties)[\"DeviceId\"])\n    | project\n        AlertTime = TimeGenerated,\n        DeviceId,\n        AlertName,\n        AlertSeverity,\n        Description,\n        Tactics,\n        Status\n) on DeviceId\n| where isnotempty(AlertName)\n| where AlertTime <= IsolationTime and AlertTime >= IsolationTime - 24h\n| project\n    DeviceName,\n    Alert = AlertName,\n    Severity = AlertSeverity,\n    AlertTime = format_datetime(AlertTime, 'yyyy-MM-dd HH:mm:ss'),\n    Tactics,\n    Status,\n    Description\n| order by AlertTime desc",
+        "size": 0,
+        "title": "Related Security Alerts (24h before isolation)",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "Severity",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "High",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Medium",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Low",
+                    "representation": "1",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ],
+          "filter": true
+        }
+      },
+      "name": "query - related alerts"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "---\n### Helpdesk Quick Reference\n\n**When a machine is isolated:**\n1. Verify the device appears in the 'Currently Isolated Machines' section above\n2. Check the associated security alerts to understand why it was isolated\n3. Contact the Security Operations team if the user needs urgent access\n4. Document the isolation in your ticketing system\n\n**Important Notes:**\n- Isolated machines cannot access the network but can still be managed remotely through Defender\n- Only authorized Security Operations personnel can release devices from isolation\n- Users on isolated machines should be provided with alternative devices if needed\n- Average isolation duration depends on investigation complexity (typically 2-48 hours)\n\n**Contact Information:**\n- Security Operations Center: [Your SOC contact]\n- After-hours Security Hotline: [Your hotline]\n- Escalation Email: [Your email]"
+      },
+      "name": "text - helpdesk reference"
+    }
+  ],
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/sentineltest/providers/microsoft.operationalinsights/workspaces/sentinel-loganalytics"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

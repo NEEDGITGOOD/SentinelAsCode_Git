@@ -1,0 +1,25 @@
+// Frequently Isolated Devices
+// Identifies devices that have been isolated multiple times
+// These may require additional security attention or remediation
+// Time range: Last 90 days
+
+DeviceEvents
+| where Timestamp > ago(90d)
+| where ActionType in ("DeviceIsolated", "IsolateDevice")
+| summarize
+    IsolationCount = count(),
+    FirstIsolation = min(Timestamp),
+    LastIsolation = max(Timestamp),
+    IsolationDates = make_set(format_datetime(Timestamp, 'yyyy-MM-dd'))
+    by DeviceName, DeviceId
+| where IsolationCount > 1
+| extend DaysBetweenFirstAndLast = datetime_diff('day', LastIsolation, FirstIsolation)
+| project
+    DeviceName,
+    DeviceId,
+    IsolationCount,
+    FirstIsolation,
+    LastIsolation,
+    DaysBetweenFirstAndLast,
+    IsolationDates
+| order by IsolationCount desc, LastIsolation desc

@@ -1,0 +1,17 @@
+# Example terraform.tfvars file
+# Copy this file to terraform.tfvars and update with your values
+
+subscription_id                = "00000000-0000-0000-0000-000000000000"
+resource_group_name            = "SentinelTest"
+location                       = "germanywestcentral"
+log_analytics_workspace_name   = "Sentinel-LogAnalytics"
+workbook_name                  = "isolated-machines-dashboard"
+workbook_display_name          = "Isolated Machines Dashboard - POC"
+environment                    = "POC"
+
+tags = {
+  Team        = "Security Operations"
+  Owner       = "Helpdesk"
+  CostCenter  = "IT-Security"
+  Project     = "Isolated Machines Monitoring"
+}

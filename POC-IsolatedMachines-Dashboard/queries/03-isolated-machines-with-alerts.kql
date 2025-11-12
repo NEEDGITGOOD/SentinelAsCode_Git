@@ -1,0 +1,36 @@
+// Isolated Machines with Associated Security Alerts
+// This query correlates isolated devices with the security alerts that may have triggered the isolation
+// Time range: Last 7 days
+
+let IsolatedDevices = DeviceInfo
+| where Timestamp > ago(7d)
+| summarize arg_max(Timestamp, *) by DeviceId
+| where DeviceNetworkStatus == "Isolated" or DeviceIsolationStatus == "Isolated"
+| project DeviceId, DeviceName, IsolationTime = Timestamp;
+IsolatedDevices
+| join kind=leftouter (
+    SecurityAlert
+    | where TimeGenerated > ago(7d)
+    | where ProviderName == "MDATP" or ProductName has "Defender"
+    | extend DeviceId = tostring(parse_json(ExtendedProperties)["DeviceId"])
+    | project
+        AlertTime = TimeGenerated,
+        DeviceId,
+        AlertName,
+        AlertSeverity,
+        Description,
+        Tactics,
+        Status
+) on DeviceId
+| where AlertTime <= IsolationTime and AlertTime >= IsolationTime - 24h
+| project
+    DeviceName,
+    DeviceId,
+    IsolationTime,
+    AlertTime,
+    AlertName,
+    AlertSeverity,
+    Description,
+    Tactics,
+    Status
+| order by IsolationTime desc, AlertSeverity desc

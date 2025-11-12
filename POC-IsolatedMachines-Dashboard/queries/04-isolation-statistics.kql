@@ -1,0 +1,26 @@
+// Isolation Statistics and Metrics
+// Provides summary statistics for isolated machines
+// Time range: Last 30 days
+
+let timeRange = 30d;
+let IsolationEvents = DeviceEvents
+| where Timestamp > ago(timeRange)
+| where ActionType in ("DeviceIsolated", "IsolateDevice")
+| project Timestamp, DeviceName, DeviceId;
+let ReleaseEvents = DeviceEvents
+| where Timestamp > ago(timeRange)
+| where ActionType in ("DeviceReleased", "UnisolateDevice")
+| project Timestamp, DeviceName, DeviceId;
+union
+(
+    IsolationEvents
+    | summarize TotalIsolations = count() by bin(Timestamp, 1d)
+    | extend Metric = "Total Isolations"
+),
+(
+    ReleaseEvents
+    | summarize TotalReleases = count() by bin(Timestamp, 1d)
+    | extend Metric = "Total Releases"
+    | project-rename TotalIsolations = TotalReleases
+)
+| order by Timestamp desc
