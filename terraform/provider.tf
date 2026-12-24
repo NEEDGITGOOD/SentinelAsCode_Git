@@ -1,4 +1,9 @@
+variable "subscription_id" {
+  description = "Azure subscription ID. Set it via TF_VAR_subscription_id or a local *.auto.tfvars file (ignored by Git)."
+  type        = string
+}
+
 provider "azurerm" {
   features {}
-  subscription_id = "00000000-0000-0000-0000-000000000000"
+  subscription_id = var.subscription_id
 }
